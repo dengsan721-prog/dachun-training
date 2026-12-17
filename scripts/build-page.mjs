@@ -3927,11 +3927,10 @@ const html = `<!doctype html>
     function simplifyRawBlockTitle(title, lines) {
       const text = String(title || '').trim();
       if (!text) return '';
-      if (text.startsWith('💕')) return text.length > 22 ? text.slice(0, 20) + '…' : text;
+      if (text.startsWith('💕')) return text;
       if (!lines.length && text.length > 18) return '说明';
       if (text.includes('流程与标准')) return '流程标准';
       if (text.includes('若想最高效')) return '标准说明';
-      if (text.length > 22) return text.slice(0, 20) + '…';
       return text;
     }
 
@@ -3983,7 +3982,6 @@ const html = `<!doctype html>
       ];
       return wrapperTitles.some((title) => (
         text === title ||
-        text.endsWith(title) ||
         bareText === title ||
         bareText.startsWith(title + '（')
       ));

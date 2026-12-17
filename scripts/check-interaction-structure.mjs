@@ -440,6 +440,38 @@ const rawSalonCopyStats = await page.$eval('#rawSalon', (root) => {
   };
 });
 assert(rawSalonCopyStats.total >= 3, '镜子库沙龙可复制原文卡片过少');
+
+const rawContentCompleteness = await page.evaluate(() => {
+  const manual = JSON.parse(document.getElementById('manualData').textContent);
+  const errors = [];
+  const expectedTitlePrefixes = [
+    ['rawSalon', '💕一、邀约'], ['rawSalon', '✅第一种'],
+    ['rawSalon', '✅第二种'], ['rawSalon', '✅第三种'],
+    ['rawSalon', '💕二、讲发心'], ['rawSalon', '💕三、热场'],
+    ['rawSalon', '💕四、提要求'], ['rawSalon', '💕五、主题'],
+    ['rawSalon', '💕七、引导式采访'], ['rawCamp7', '【先让每个人分享']
+  ];
+  for (const [id, prefix] of expectedTitlePrefixes) {
+    const source = manual.rawMirrorSources.find((item) => item.id === id);
+    const expected = source.content.split('\n').find((line) => line.startsWith(prefix));
+    const card = [...document.querySelectorAll('#' + id + ' .raw-module-card')]
+      .find((item) => item.querySelector('.raw-module-title')?.textContent === expected);
+    if (!expected || !card) errors.push(prefix + ' 标题未完整展示');
+    if (!expected || !card?.querySelector('[data-copy-text]')?.dataset.copyText.includes(expected)) {
+      errors.push(prefix + ' 复制标题不完整');
+    }
+  }
+  const salon = document.getElementById('rawSalon');
+  for (const line of ['先参加1~2场沙龙之后，再闭环7天幸福训练营', '可直接参加7天幸福训练营']) {
+    if (!salon.textContent.includes(line)) errors.push(line + ' 未展示');
+    if (![...salon.querySelectorAll('[data-copy-text]')].some((button) => button.dataset.copyText.includes(line))) {
+      errors.push(line + ' 复制内容缺失');
+    }
+  }
+  return errors;
+});
+assert(rawContentCompleteness.length === 0, rawContentCompleteness.join('\n'));
+
 assert(!rawSalonCopyStats.titles.includes('⚠️'), '镜子库沙龙仍显示空警告卡片');
 assert(rawSalonCopyStats.titles.some((title) => title.includes('注意事项')), '镜子库沙龙误删注意事项卡片');
 assert(rawSalonCopyStats.noCopyTitles.some((title) => title.includes('说明')), '截图中的说明卡片复制按钮没有去掉');
